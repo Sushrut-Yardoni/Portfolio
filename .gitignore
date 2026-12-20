@@ -1,0 +1,13 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+.neon
+data/gdrive_tokens.json
+.impeccable/
+.vercel/
+.aistudio/

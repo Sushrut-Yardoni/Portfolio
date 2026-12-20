@@ -1,0 +1,6 @@
+{
+  "name": "Parth Kulkarni - Video Editor Portfolio & Owner Studio",
+  "description": "High-retention video editor & colorist portfolio with live video playback, cinema theater modal, and secure owner studio for managing projects and MP4 uploads.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

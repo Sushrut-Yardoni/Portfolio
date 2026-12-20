@@ -1,0 +1,177 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "Playfair Display";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/playfair-display-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Playfair Display";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/playfair-display-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Playfair Display";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/playfair-display-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Playfair Display";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/playfair-display-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/inter-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/inter-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/inter-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/inter-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@layer base {
+  :root {
+    --font-display: 'Playfair Display', Georgia, serif;
+    --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+    --bg-primary: #09090B;
+    --surface: #18181B;
+    --surface-alloy: #1C1C21;
+    --border-subtle: #27272A;
+    --text-primary: #FAFAFA;
+    --text-muted: #A1A1AA;
+    --accent-amber: #F59E0B;
+
+    /* Measured Comp Layout Tokens (1344x756) */
+    --r-brand-mark-x: 4.460%; --r-brand-mark-y: 1.850%; --r-brand-mark-w: 15.250%; --r-brand-mark-h: 3.700%;
+    --r-nav-links-x: 72.920%; --r-nav-links-y: 1.850%; --r-nav-links-w: 16.000%; --r-nav-links-h: 3.700%;
+    --r-nav-inquire-x: 89.660%; --r-nav-inquire-y: 1.320%; --r-nav-inquire-w: 5.950%; --r-nav-inquire-h: 4.500%;
+    --r-lens-rig-plate-x: 43.150%; --r-lens-rig-plate-y: 7.410%; --r-lens-rig-plate-w: 56.850%; --r-lens-rig-plate-h: 72.750%;
+    --r-lens-core-video-x: 57.140%; --r-lens-core-video-y: 27.780%; --r-lens-core-video-w: 21.130%; --r-lens-core-video-h: 28.840%;
+    --r-hero-headline-x: 4.320%; --r-hero-headline-y: 53.970%; --r-hero-headline-w: 39.430%; --r-hero-headline-h: 15.080%;
+    --r-hero-headline-font: 40px;
+    --r-hero-cta-x: 4.760%; --r-hero-cta-y: 69.840%; --r-hero-cta-w: 15.770%; --r-hero-cta-h: 6.350%;
+    --r-lens-ring-rail-x: 0.000%; --r-lens-ring-rail-y: 80.160%; --r-lens-ring-rail-w: 100.000%; --r-lens-ring-rail-h: 10.320%;
+    --r-selected-works-heading-x: 4.460%; --r-selected-works-heading-y: 92.590%; --r-selected-works-heading-w: 12.280%; --r-selected-works-heading-h: 3.170%;
+    --r-selected-works-preview-x: 4.460%; --r-selected-works-preview-y: 96.560%; --r-selected-works-preview-w: 91.070%; --r-selected-works-preview-h: 3.440%;
+  }
+
+  html {
+    background-color: #09090B;
+    color: #FAFAFA;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: #09090B;
+    color: #FAFAFA;
+    color-scheme: dark;
+    overflow-x: hidden;
+    caret-color: #F59E0B;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  ::selection {
+    background-color: #F59E0B;
+    color: #09090B;
+  }
+
+  :focus-visible {
+    outline: 1.5px solid #F59E0B;
+    outline-offset: 3px;
+  }
+}
+
+/* Tactile DSLR Knurled Metal Rail */
+.knurled-rail {
+  background-color: #161719;
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.08) 0px,
+    rgba(255, 255, 255, 0.08) 2px,
+    rgba(0, 0, 0, 0.55) 2px,
+    rgba(0, 0, 0, 0.55) 6px
+  );
+  border-top: 1px solid #27272A;
+  box-shadow: inset 0 8px 18px rgba(0, 0, 0, 0.65), inset 0 -8px 18px rgba(0, 0, 0, 0.65);
+}
+
+.knurled-window {
+  background: linear-gradient(90deg, #1b1c20 0%, #303338 50%, #1b1c20 100%);
+  box-shadow: inset 0 2px 6px rgba(255, 255, 255, 0.08), inset 0 -3px 8px rgba(0, 0, 0, 0.75);
+}
+
+/* 3D Perspective Stage Utilities */
+.perspective-stage {
+  perspective: 1400px;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+/* Subtle 35mm cinema grain overlay */
+.film-grain {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .film-grain {
+    display: none;
+  }
+}
+
+/* Minimal luxury scrollbar */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+::-webkit-scrollbar-track {
+  background: #09090B;
+}
+::-webkit-scrollbar-thumb {
+  background: #27272A;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #F59E0B;
+}
