@@ -1,3 +1,4 @@
+import { upload } from '@vercel/blob/client';
 import { FilmProject, StudioConfig } from '../types/portfolio';
 
 const STORAGE_KEY = 'luxury_ai_film_studio_v1';
@@ -440,6 +441,19 @@ export async function resetStudioConfigRemote(): Promise<StudioConfig> {
 }
 
 export async function uploadMediaFile(file: File): Promise<string> {
+  // Prefer direct-to-Vercel-Blob client upload so large MP4s and images bypass serverless 4.5MB limits
+  try {
+    const blob = await upload(file.name, file, {
+      access: 'public',
+      handleUploadUrl: '/api/blob/upload',
+    });
+    if (blob?.url) {
+      return blob.url;
+    }
+  } catch {
+    // Fall back to local Express /api/upload when running locally without BLOB_READ_WRITE_TOKEN
+  }
+
   const contentBase64 = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result || ''));
@@ -458,7 +472,7 @@ export async function uploadMediaFile(file: File): Promise<string> {
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok || !data?.url) {
-    throw new Error(data?.error || 'Upload failed');
+    throw new Error(data?.error || `Upload failed (HTTP ${res.status})`);
   }
   return data.url;
 }

@@ -4,6 +4,7 @@ import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
 import nodemailer from 'nodemailer';
+import { handleUpload, type HandleUploadBody } from '@vercel/blob/client';
 import {
   buildMailtoUrl,
   formatInquiryMessage,
@@ -719,6 +720,37 @@ app.delete('/api/projects/:id', (req, res) => {
   };
   writePortfolio(next);
   res.json({ ok: true, config: next });
+});
+
+app.post('/api/blob/upload', async (req, res) => {
+  if (!process.env.BLOB_READ_WRITE_TOKEN) {
+    res.status(503).json({ error: 'Vercel Blob is not configured in this environment.' });
+    return;
+  }
+
+  try {
+    const jsonResponse = await handleUpload({
+      body: req.body as HandleUploadBody,
+      request: req as any,
+      onBeforeGenerateToken: async () => ({
+        allowedContentTypes: [
+          'video/mp4',
+          'video/webm',
+          'video/quicktime',
+          'image/jpeg',
+          'image/png',
+          'image/webp',
+          'image/avif',
+        ],
+        maximumSizeInBytes: 500 * 1024 * 1024,
+        addRandomSuffix: true,
+      }),
+      onUploadCompleted: async () => {},
+    });
+    res.status(200).json(jsonResponse);
+  } catch (err: any) {
+    res.status(400).json({ error: err?.message || 'Blob upload token generation failed.' });
+  }
 });
 
 app.post('/api/upload', (req, res) => {
