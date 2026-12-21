@@ -30,6 +30,8 @@ import { OwnerDashboard } from './components/OwnerDashboard';
 
 gsap.registerPlugin(ScrollTrigger);
 
+const STUDIO_SESSION_KEY = 'pk_studio_session';
+
 export default function App() {
   const shouldReduceMotion = useReducedMotion();
   const [config, setConfig] = useState<StudioConfig>(() => loadStudioConfig());
@@ -37,14 +39,20 @@ export default function App() {
   const [isShowreelOpen, setIsShowreelOpen] = useState(false);
   const [selectedProject, setSelectedProject] = useState<FilmProject | null>(null);
   const [showOwnerGate, setShowOwnerGate] = useState(false);
-  const [isOwnerMode, setIsOwnerMode] = useState(() =>
-    typeof window !== 'undefined' && window.location.pathname === '/studio-access'
-  );
+  const [isOwnerMode, setIsOwnerMode] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    if (window.location.pathname === '/studio-access') return true;
+    try {
+      return sessionStorage.getItem(STUDIO_SESSION_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
   const [curtainActive, setCurtainActive] = useState(false);
 
   const keyBufferRef = useRef('');
 
-  // Sync portfolio config from backend API & BroadcastChannel
+  // Sync portfolio config from backend API, BroadcastChannel & storage events
   useEffect(() => {
     let active = true;
     const sync = () => {
@@ -52,20 +60,28 @@ export default function App() {
         if (active) setConfig(data);
       });
     };
+    const syncLocalImmediate = () => {
+      if (active) setConfig(loadStudioConfig());
+    };
     sync();
 
     window.addEventListener('focus', sync);
+    window.addEventListener('storage', syncLocalImmediate);
     let channel: BroadcastChannel | null = null;
     try {
       if (typeof BroadcastChannel !== 'undefined') {
         channel = new BroadcastChannel(STUDIO_UPDATES_CHANNEL);
-        channel.onmessage = () => sync();
+        channel.onmessage = () => {
+          syncLocalImmediate();
+          sync();
+        };
       }
     } catch {}
 
     return () => {
       active = false;
       window.removeEventListener('focus', sync);
+      window.removeEventListener('storage', syncLocalImmediate);
       channel?.close();
     };
   }, []);
@@ -124,6 +140,14 @@ export default function App() {
   };
 
   const transitionToOwnerMode = (enter: boolean) => {
+    try {
+      if (enter) {
+        sessionStorage.setItem(STUDIO_SESSION_KEY, '1');
+      } else {
+        sessionStorage.removeItem(STUDIO_SESSION_KEY);
+      }
+    } catch {}
+
     if (shouldReduceMotion) {
       setIsOwnerMode(enter);
       setShowOwnerGate(false);

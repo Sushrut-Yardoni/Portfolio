@@ -108,6 +108,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
 
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
   const [uploadingField, setUploadingField] = useState<string | null>(null);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
@@ -370,8 +371,9 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
   ) => {
     if (!file) return;
     setUploadingField(fieldKey);
+    setUploadProgress(0);
     try {
-      const url = await uploadMediaFile(file);
+      const url = await uploadMediaFile(file, (pct) => setUploadProgress(pct));
       if (fieldKey === 'showreel') setShowreelUrl(url);
       if (fieldKey === 'hero') setHeroVideoUrl(url);
       if (fieldKey === 'heroPoster') setHeroPosterUrl(url);
@@ -386,6 +388,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
       notify(err?.message || 'Upload failed');
     } finally {
       setUploadingField(null);
+      setUploadProgress(null);
     }
   };
 
@@ -451,13 +454,25 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
       .filter(Boolean);
 
     const payload: Omit<FilmProject, 'id'> = { ...form, tools: parsedTools };
-    const next = await createProjectRemote(payload, config);
+    const tempId = `${
+      payload.title
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '') || 'film'
+    }-${Date.now().toString().slice(-4)}`;
+    const optimisticNext: StudioConfig = {
+      ...config,
+      projects: [{ ...payload, id: tempId }, ...config.projects],
+    };
 
-    onUpdateConfig(next);
+    onUpdateConfig(optimisticNext);
     notify('New project added');
     setShowAddModal(false);
     setForm(EMPTY_FORM);
     setToolsText(EMPTY_FORM.tools.join(', '));
+
+    const next = await createProjectRemote(payload, config);
+    onUpdateConfig(next);
   };
 
   const handleSaveEditProject = async (e: React.FormEvent) => {
@@ -469,11 +484,18 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
       .filter(Boolean);
 
     const payload: Omit<FilmProject, 'id'> = { ...editForm, tools: parsedTools };
-    const next = await updateProjectRemote(editingId, payload, config);
+    const targetId = editingId;
+    const optimisticNext: StudioConfig = {
+      ...config,
+      projects: config.projects.map((p) => (p.id === targetId ? { ...payload, id: targetId } : p)),
+    };
 
-    onUpdateConfig(next);
+    onUpdateConfig(optimisticNext);
     notify('Project updated');
     setEditingId(null);
+
+    const next = await updateProjectRemote(targetId, payload, config);
+    onUpdateConfig(next);
   };
 
   const handleReset = async () => {
@@ -1926,6 +1948,29 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
               </div>
             </div>
 
+            {(uploadingField === 'projectVideo' || uploadingField === 'projectThumb') && (
+              <div
+                role="progressbar"
+                aria-valuenow={uploadProgress ?? 0}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                className="rounded-lg border border-[#27272A] bg-[#09090B] p-3"
+              >
+                <div className="flex items-center justify-between text-[11px] uppercase tracking-[0.14em] text-[#A1A1AA] mb-1.5">
+                  <span>
+                    {uploadingField === 'projectVideo' ? 'Uploading Video...' : 'Uploading Image...'}
+                  </span>
+                  <span className="font-mono text-[#F59E0B]">{uploadProgress ?? 0}%</span>
+                </div>
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#27272A]">
+                  <div
+                    className="h-full rounded-full bg-[#F59E0B] transition-all duration-150"
+                    style={{ width: `${uploadProgress ?? 0}%` }}
+                  />
+                </div>
+              </div>
+            )}
+
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-[11px] uppercase tracking-[0.14em] text-[#A1A1AA]">
@@ -2122,6 +2167,29 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                 />
               </div>
             </div>
+
+            {(uploadingField === 'editProjectVideo' || uploadingField === 'editProjectThumb') && (
+              <div
+                role="progressbar"
+                aria-valuenow={uploadProgress ?? 0}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                className="rounded-lg border border-[#27272A] bg-[#09090B] p-3"
+              >
+                <div className="flex items-center justify-between text-[11px] uppercase tracking-[0.14em] text-[#A1A1AA] mb-1.5">
+                  <span>
+                    {uploadingField === 'editProjectVideo' ? 'Uploading Video...' : 'Uploading Image...'}
+                  </span>
+                  <span className="font-mono text-[#F59E0B]">{uploadProgress ?? 0}%</span>
+                </div>
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#27272A]">
+                  <div
+                    className="h-full rounded-full bg-[#F59E0B] transition-all duration-150"
+                    style={{ width: `${uploadProgress ?? 0}%` }}
+                  />
+                </div>
+              </div>
+            )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>

@@ -443,14 +443,22 @@ export async function resetStudioConfigRemote(): Promise<StudioConfig> {
   return DEFAULT_CONFIG;
 }
 
-export async function uploadMediaFile(file: File): Promise<string> {
+export async function uploadMediaFile(
+  file: File,
+  onProgress?: (percent: number) => void
+): Promise<string> {
+  onProgress?.(0);
   // Prefer direct-to-Vercel-Blob client upload so large MP4s and images bypass serverless 4.5MB limits
   try {
     const blob = await upload(file.name, file, {
       access: 'public',
       handleUploadUrl: '/api/blob/upload',
+      onUploadProgress: ({ percentage }) => {
+        onProgress?.(Math.min(100, Math.max(0, Math.round(percentage))));
+      },
     });
     if (blob?.url) {
+      onProgress?.(100);
       return blob.url;
     }
   } catch {
@@ -464,20 +472,32 @@ export async function uploadMediaFile(file: File): Promise<string> {
     reader.readAsDataURL(file);
   });
 
-  const res = await fetch('/api/upload', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      filename: file.name,
-      contentBase64,
-    }),
+  const url = await new Promise<string>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', '/api/upload');
+    xhr.setRequestHeader('Content-Type', 'application/json');
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) {
+        onProgress?.(Math.min(100, Math.max(0, Math.round((e.loaded / e.total) * 100))));
+      }
+    };
+    xhr.onload = () => {
+      let data: any = {};
+      try {
+        data = JSON.parse(xhr.responseText || '{}');
+      } catch {}
+      if (xhr.status >= 200 && xhr.status < 300 && data?.url) {
+        onProgress?.(100);
+        resolve(data.url);
+      } else {
+        reject(new Error(data?.error || `Upload failed (HTTP ${xhr.status})`));
+      }
+    };
+    xhr.onerror = () => reject(new Error('Network error during upload'));
+    xhr.send(JSON.stringify({ filename: file.name, contentBase64 }));
   });
 
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok || !data?.url) {
-    throw new Error(data?.error || `Upload failed (HTTP ${res.status})`);
-  }
-  return data.url;
+  return url;
 }
 
 export const OWNER_PASSCODE = 'studio2026';
