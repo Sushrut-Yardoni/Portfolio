@@ -51,13 +51,17 @@ export default function App() {
   const [curtainActive, setCurtainActive] = useState(false);
 
   const keyBufferRef = useRef('');
+  const lastLocalMutationRef = useRef<number>(0);
 
   // Sync portfolio config from backend API, BroadcastChannel & storage events
   useEffect(() => {
     let active = true;
     const sync = () => {
+      const startedAt = Date.now();
       fetchStudioConfig().then((data) => {
-        if (active) setConfig(data);
+        if (!active) return;
+        if (startedAt < lastLocalMutationRef.current) return;
+        setConfig(data);
       });
     };
     const syncLocalImmediate = () => {
@@ -65,7 +69,10 @@ export default function App() {
     };
     sync();
 
-    window.addEventListener('focus', sync);
+    const onFocus = () => {
+      if (!isOwnerMode) sync();
+    };
+    window.addEventListener('focus', onFocus);
     window.addEventListener('storage', syncLocalImmediate);
     let channel: BroadcastChannel | null = null;
     try {
@@ -73,18 +80,17 @@ export default function App() {
         channel = new BroadcastChannel(STUDIO_UPDATES_CHANNEL);
         channel.onmessage = () => {
           syncLocalImmediate();
-          sync();
         };
       }
     } catch {}
 
     return () => {
       active = false;
-      window.removeEventListener('focus', sync);
+      window.removeEventListener('focus', onFocus);
       window.removeEventListener('storage', syncLocalImmediate);
       channel?.close();
     };
-  }, []);
+  }, [isOwnerMode]);
 
   // Smooth inertial scrolling via Lenis synced to GSAP ScrollTrigger
   useEffect(() => {
@@ -134,6 +140,7 @@ export default function App() {
   }, []);
 
   const handleUpdateConfig = (next: StudioConfig) => {
+    lastLocalMutationRef.current = Date.now();
     const normalized = normalizeStudioConfig(next);
     setConfig(normalized);
     saveStudioConfig(normalized);

@@ -109,6 +109,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
   const [uploadingField, setUploadingField] = useState<string | null>(null);
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const [uploadStage, setUploadStage] = useState<string>('Uploading...');
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
@@ -371,9 +372,13 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
   ) => {
     if (!file) return;
     setUploadingField(fieldKey);
-    setUploadProgress(0);
+    setUploadProgress(2);
+    setUploadStage('Preparing upload...');
     try {
-      const url = await uploadMediaFile(file, (pct) => setUploadProgress(pct));
+      const url = await uploadMediaFile(file, (pct, stage) => {
+        setUploadProgress(pct);
+        if (stage) setUploadStage(stage);
+      });
       if (fieldKey === 'showreel') setShowreelUrl(url);
       if (fieldKey === 'hero') setHeroVideoUrl(url);
       if (fieldKey === 'heroPoster') setHeroPosterUrl(url);
@@ -389,6 +394,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
     } finally {
       setUploadingField(null);
       setUploadProgress(null);
+      setUploadStage('Uploading...');
     }
   };
 
@@ -453,16 +459,17 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
       .map((s) => s.trim())
       .filter(Boolean);
 
-    const payload: Omit<FilmProject, 'id'> = { ...form, tools: parsedTools };
-    const tempId = `${
+    const payload: Omit<FilmProject, 'id'> & { id?: string } = { ...form, tools: parsedTools };
+    const projectId = `${
       payload.title
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-|-$/g, '') || 'film'
     }-${Date.now().toString().slice(-4)}`;
+    payload.id = projectId;
     const optimisticNext: StudioConfig = {
       ...config,
-      projects: [{ ...payload, id: tempId }, ...config.projects],
+      projects: [{ ...payload, id: projectId }, ...config.projects],
     };
 
     onUpdateConfig(optimisticNext);
@@ -471,7 +478,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
     setForm(EMPTY_FORM);
     setToolsText(EMPTY_FORM.tools.join(', '));
 
-    const next = await createProjectRemote(payload, config);
+    const next = await createProjectRemote(payload, optimisticNext);
     onUpdateConfig(next);
   };
 
@@ -494,7 +501,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
     notify('Project updated');
     setEditingId(null);
 
-    const next = await updateProjectRemote(targetId, payload, config);
+    const next = await updateProjectRemote(targetId, payload, optimisticNext);
     onUpdateConfig(next);
   };
 
@@ -1957,9 +1964,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                 className="rounded-lg border border-[#27272A] bg-[#09090B] p-3"
               >
                 <div className="flex items-center justify-between text-[11px] uppercase tracking-[0.14em] text-[#A1A1AA] mb-1.5">
-                  <span>
-                    {uploadingField === 'projectVideo' ? 'Uploading Video...' : 'Uploading Image...'}
-                  </span>
+                  <span>{uploadStage}</span>
                   <span className="font-mono text-[#F59E0B]">{uploadProgress ?? 0}%</span>
                 </div>
                 <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#27272A]">
@@ -2177,9 +2182,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                 className="rounded-lg border border-[#27272A] bg-[#09090B] p-3"
               >
                 <div className="flex items-center justify-between text-[11px] uppercase tracking-[0.14em] text-[#A1A1AA] mb-1.5">
-                  <span>
-                    {uploadingField === 'editProjectVideo' ? 'Uploading Video...' : 'Uploading Image...'}
-                  </span>
+                  <span>{uploadStage}</span>
                   <span className="font-mono text-[#F59E0B]">{uploadProgress ?? 0}%</span>
                 </div>
                 <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#27272A]">

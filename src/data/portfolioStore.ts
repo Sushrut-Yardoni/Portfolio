@@ -445,20 +445,23 @@ export async function resetStudioConfigRemote(): Promise<StudioConfig> {
 
 export async function uploadMediaFile(
   file: File,
-  onProgress?: (percent: number) => void
+  onProgress?: (percent: number, stage?: string) => void
 ): Promise<string> {
-  onProgress?.(0);
+  onProgress?.(2, 'Preparing upload...');
   // Prefer direct-to-Vercel-Blob client upload so large MP4s and images bypass serverless 4.5MB limits
   try {
     const blob = await upload(file.name, file, {
       access: 'public',
       handleUploadUrl: '/api/blob/upload',
       onUploadProgress: ({ percentage }) => {
-        onProgress?.(Math.min(100, Math.max(0, Math.round(percentage))));
+        // Reserve 95-100% for server-side completion callback so 100% only shows when URL is ready
+        const scaled = Math.min(95, Math.max(2, Math.round(percentage * 0.95)));
+        const stage = scaled >= 95 ? 'Finalizing video...' : 'Uploading...';
+        onProgress?.(scaled, stage);
       },
     });
     if (blob?.url) {
-      onProgress?.(100);
+      onProgress?.(100, 'Complete');
       return blob.url;
     }
   } catch {
@@ -478,7 +481,8 @@ export async function uploadMediaFile(
     xhr.setRequestHeader('Content-Type', 'application/json');
     xhr.upload.onprogress = (e) => {
       if (e.lengthComputable) {
-        onProgress?.(Math.min(100, Math.max(0, Math.round((e.loaded / e.total) * 100))));
+        const scaled = Math.min(95, Math.max(5, Math.round((e.loaded / e.total) * 95)));
+        onProgress?.(scaled, scaled >= 95 ? 'Finalizing...' : 'Uploading...');
       }
     };
     xhr.onload = () => {
@@ -487,7 +491,7 @@ export async function uploadMediaFile(
         data = JSON.parse(xhr.responseText || '{}');
       } catch {}
       if (xhr.status >= 200 && xhr.status < 300 && data?.url) {
-        onProgress?.(100);
+        onProgress?.(100, 'Complete');
         resolve(data.url);
       } else {
         reject(new Error(data?.error || `Upload failed (HTTP ${xhr.status})`));

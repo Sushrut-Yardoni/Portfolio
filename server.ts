@@ -683,8 +683,9 @@ app.post('/api/projects', async (req, res) => {
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-|-$/g, '') || 'film';
 
+  const requestedId = stripHeaderControlChars(req.body?.id || '', 120);
   const project: FilmProject = {
-    id: `${slug}-${Date.now().toString().slice(-4)}`,
+    id: requestedId || `${slug}-${Date.now().toString().slice(-4)}`,
     title,
     category: stripHeaderControlChars(req.body?.category || 'AI Short Film', 80),
     year: stripHeaderControlChars(req.body?.year || '2026', 12),
