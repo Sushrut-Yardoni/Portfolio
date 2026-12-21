@@ -322,7 +322,7 @@ export async function updatePortfolioRemote(config: StudioConfig): Promise<Studi
       body: JSON.stringify(config),
     });
     if (res.ok) {
-      const data = (await res.json()) as StudioConfig;
+      const data = normalizeStudioConfig((await res.json()) as Partial<StudioConfig>);
       saveStudioConfig(data);
       broadcastStudioUpdate();
       return data;
@@ -345,9 +345,10 @@ export async function createProjectRemote(
     if (res.ok) {
       const data = await res.json();
       if (data?.config) {
-        saveStudioConfig(data.config);
+        const normalized = normalizeStudioConfig(data.config as Partial<StudioConfig>);
+        saveStudioConfig(normalized);
         broadcastStudioUpdate();
-        return data.config;
+        return normalized;
       }
     }
   } catch {}
@@ -380,9 +381,10 @@ export async function updateProjectRemote(
     if (res.ok) {
       const data = await res.json();
       if (data?.config) {
-        saveStudioConfig(data.config);
+        const normalized = normalizeStudioConfig(data.config as Partial<StudioConfig>);
+        saveStudioConfig(normalized);
         broadcastStudioUpdate();
-        return data.config;
+        return normalized;
       }
     }
   } catch {}
@@ -407,9 +409,10 @@ export async function deleteProjectRemote(
     if (res.ok) {
       const data = await res.json();
       if (data?.config) {
-        saveStudioConfig(data.config);
+        const normalized = normalizeStudioConfig(data.config as Partial<StudioConfig>);
+        saveStudioConfig(normalized);
         broadcastStudioUpdate();
-        return data.config;
+        return normalized;
       }
     }
   } catch {}
@@ -427,7 +430,7 @@ export async function resetStudioConfigRemote(): Promise<StudioConfig> {
   try {
     const res = await fetch('/api/portfolio/reset', { method: 'POST' });
     if (res.ok) {
-      const data = (await res.json()) as StudioConfig;
+      const data = normalizeStudioConfig((await res.json()) as Partial<StudioConfig>);
       saveStudioConfig(data);
       broadcastStudioUpdate();
       return data;

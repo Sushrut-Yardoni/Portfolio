@@ -6,6 +6,7 @@ import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'motion/r
 import {
   fetchStudioConfig,
   loadStudioConfig,
+  normalizeStudioConfig,
   saveStudioConfig,
   STUDIO_UPDATES_CHANNEL,
 } from './data/portfolioStore';
@@ -117,8 +118,9 @@ export default function App() {
   }, []);
 
   const handleUpdateConfig = (next: StudioConfig) => {
-    setConfig(next);
-    saveStudioConfig(next);
+    const normalized = normalizeStudioConfig(next);
+    setConfig(normalized);
+    saveStudioConfig(normalized);
   };
 
   const transitionToOwnerMode = (enter: boolean) => {
