@@ -5,6 +5,7 @@ import fs from 'fs';
 import { fileURLToPath } from 'url';
 import nodemailer from 'nodemailer';
 import { handleUpload, type HandleUploadBody } from '@vercel/blob/client';
+import { list as listBlobs, put as putBlob } from '@vercel/blob';
 import {
   buildMailtoUrl,
   formatInquiryMessage,
@@ -315,40 +316,75 @@ function requireAdmin(
 }
 
 /* --- Portfolio Helpers --- */
-function readPortfolio(): StudioConfig {
+const PORTFOLIO_BLOB_PATH = 'studio-data/portfolio.json';
+
+function mergePortfolioWithDefaults(parsed: any): StudioConfig {
+  if (!parsed || typeof parsed !== 'object') return DEFAULT_PORTFOLIO;
+  return {
+    ...DEFAULT_PORTFOLIO,
+    ...parsed,
+    about: {
+      ...DEFAULT_PORTFOLIO.about,
+      ...(parsed.about || {}),
+    },
+    process: {
+      ...DEFAULT_PORTFOLIO.process,
+      ...(parsed.process || {}),
+      tools: Array.isArray(parsed.process?.tools)
+        ? parsed.process.tools
+        : DEFAULT_PORTFOLIO.process.tools,
+      stages: Array.isArray(parsed.process?.stages)
+        ? parsed.process.stages
+        : DEFAULT_PORTFOLIO.process.stages,
+    },
+    projects: Array.isArray(parsed.projects) ? parsed.projects : DEFAULT_PORTFOLIO.projects,
+  };
+}
+
+async function readPortfolio(): Promise<StudioConfig> {
+  if (process.env.BLOB_READ_WRITE_TOKEN) {
+    try {
+      const { blobs } = await listBlobs({ prefix: PORTFOLIO_BLOB_PATH, limit: 5 });
+      const blob = blobs.find((b) => b.pathname === PORTFOLIO_BLOB_PATH) || blobs[0];
+      if (blob?.url) {
+        const version = blob.uploadedAt ? new Date(blob.uploadedAt).getTime() : Date.now();
+        const res = await fetch(`${blob.url}?v=${version}`, { cache: 'no-store' });
+        if (res.ok) {
+          const parsed = await res.json();
+          return mergePortfolioWithDefaults(parsed);
+        }
+      }
+    } catch (err) {
+      console.error('Failed to read portfolio from Vercel Blob:', err);
+    }
+  }
+
   try {
     if (!fs.existsSync(portfolioFile)) {
       fs.writeFileSync(portfolioFile, JSON.stringify(DEFAULT_PORTFOLIO, null, 2));
       return DEFAULT_PORTFOLIO;
     }
     const raw = fs.readFileSync(portfolioFile, 'utf-8');
-    const parsed = JSON.parse(raw);
-    return {
-      ...DEFAULT_PORTFOLIO,
-      ...parsed,
-      about: {
-        ...DEFAULT_PORTFOLIO.about,
-        ...(parsed.about || {}),
-      },
-      process: {
-        ...DEFAULT_PORTFOLIO.process,
-        ...(parsed.process || {}),
-        tools: Array.isArray(parsed.process?.tools)
-          ? parsed.process.tools
-          : DEFAULT_PORTFOLIO.process.tools,
-        stages: Array.isArray(parsed.process?.stages)
-          ? parsed.process.stages
-          : DEFAULT_PORTFOLIO.process.stages,
-      },
-      projects: Array.isArray(parsed.projects) ? parsed.projects : DEFAULT_PORTFOLIO.projects,
-    };
+    return mergePortfolioWithDefaults(JSON.parse(raw));
   } catch {
     return DEFAULT_PORTFOLIO;
   }
 }
 
-function writePortfolio(config: StudioConfig) {
-  fs.writeFileSync(portfolioFile, JSON.stringify(config, null, 2));
+async function writePortfolio(config: StudioConfig): Promise<void> {
+  try {
+    fs.writeFileSync(portfolioFile, JSON.stringify(config, null, 2));
+  } catch {}
+
+  if (process.env.BLOB_READ_WRITE_TOKEN) {
+    await putBlob(PORTFOLIO_BLOB_PATH, JSON.stringify(config, null, 2), {
+      access: 'public',
+      allowOverwrite: true,
+      addRandomSuffix: false,
+      cacheControlMaxAge: 60,
+      contentType: 'application/json',
+    });
+  }
 }
 
 /* --- Owner Settings & Inquiries Helpers --- */
@@ -502,8 +538,9 @@ app.get('/api/media/videos', requireAdmin, (_req, res) => {
   res.json({ videos: items });
 });
 
-app.get('/api/portfolio', (_req, res) => {
-  const portfolio = readPortfolio();
+app.get('/api/portfolio', async (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store, max-age=0');
+  const portfolio = await readPortfolio();
   const settings = readOwnerSettings();
   res.json({
     ...portfolio,
@@ -511,8 +548,8 @@ app.get('/api/portfolio', (_req, res) => {
   });
 });
 
-app.put('/api/portfolio', (req, res) => {
-  const current = readPortfolio();
+app.put('/api/portfolio', async (req, res) => {
+  const current = await readPortfolio();
   const incomingAbout = req.body?.about || {};
   const incomingProcess = req.body?.process || {};
   const incomingHero = req.body?.hero || {};
@@ -623,17 +660,17 @@ app.put('/api/portfolio', (req, res) => {
     },
     projects: Array.isArray(req.body?.projects) ? req.body.projects : current.projects,
   };
-  writePortfolio(next);
+  await writePortfolio(next);
   res.json(next);
 });
 
-app.post('/api/portfolio/reset', (_req, res) => {
-  writePortfolio(DEFAULT_PORTFOLIO);
+app.post('/api/portfolio/reset', async (_req, res) => {
+  await writePortfolio(DEFAULT_PORTFOLIO);
   res.json(DEFAULT_PORTFOLIO);
 });
 
-app.post('/api/projects', (req, res) => {
-  const current = readPortfolio();
+app.post('/api/projects', async (req, res) => {
+  const current = await readPortfolio();
   const title = stripHeaderControlChars(req.body?.title, 160);
   if (!title) {
     res.status(400).json({ error: 'Project title is required.' });
@@ -670,12 +707,12 @@ app.post('/api/projects', (req, res) => {
     ...current,
     projects: [project, ...current.projects],
   };
-  writePortfolio(next);
+  await writePortfolio(next);
   res.status(201).json({ project, config: next });
 });
 
-app.put('/api/projects/:id', (req, res) => {
-  const current = readPortfolio();
+app.put('/api/projects/:id', async (req, res) => {
+  const current = await readPortfolio();
   const idx = current.projects.findIndex((p) => p.id === req.params.id);
   if (idx === -1) {
     res.status(404).json({ error: 'Project not found.' });
@@ -708,17 +745,17 @@ app.put('/api/projects/:id', (req, res) => {
   const projects = [...current.projects];
   projects[idx] = updated;
   const next = { ...current, projects };
-  writePortfolio(next);
+  await writePortfolio(next);
   res.json({ project: updated, config: next });
 });
 
-app.delete('/api/projects/:id', (req, res) => {
-  const current = readPortfolio();
+app.delete('/api/projects/:id', async (req, res) => {
+  const current = await readPortfolio();
   const next: StudioConfig = {
     ...current,
     projects: current.projects.filter((p) => p.id !== req.params.id),
   };
-  writePortfolio(next);
+  await writePortfolio(next);
   res.json({ ok: true, config: next });
 });
 
@@ -911,7 +948,7 @@ app.get('/api/settings/notifications', requireAdmin, (_req, res) => {
   });
 });
 
-app.put('/api/settings/notifications', requireAdmin, (req, res) => {
+app.put('/api/settings/notifications', requireAdmin, async (req, res) => {
   const owner_email = stripHeaderControlChars(req.body?.owner_email, 160);
   if (!owner_email || !owner_email.includes('@')) {
     res.status(400).json({ error: 'A valid owner email address is required.' });
@@ -919,8 +956,8 @@ app.put('/api/settings/notifications', requireAdmin, (req, res) => {
   }
   const auto_notify = Boolean(req.body?.auto_notify);
   const settings = writeOwnerSettings(owner_email, auto_notify);
-  const portfolio = readPortfolio();
-  writePortfolio({ ...portfolio, contactEmail: settings.owner_email });
+  const portfolio = await readPortfolio();
+  await writePortfolio({ ...portfolio, contactEmail: settings.owner_email });
   res.json({ ok: true, settings });
 });
 
@@ -1330,7 +1367,7 @@ app.post('/api/gdrive/import', requireAdmin, async (req, res) => {
     return;
   }
 
-  const current = readPortfolio();
+  const current = await readPortfolio();
   const importedProjects: FilmProject[] = [];
 
   try {
@@ -1381,7 +1418,7 @@ app.post('/api/gdrive/import', requireAdmin, async (req, res) => {
       ...current,
       projects: [...importedProjects, ...current.projects],
     };
-    writePortfolio(next);
+    await writePortfolio(next);
     res.json({ ok: true, importedCount: importedProjects.length, config: next });
   } catch (err: any) {
     res.status(500).json({ error: err?.message || 'Google Drive import failed.' });
